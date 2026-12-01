@@ -96,7 +96,7 @@ export function formatDeviceReport(p, d) {
   if (p.frames >= 120 && Number.isFinite(p.at60)) {
     lines.push(`pacing: ${f(p.at60)}% of frames at 60, ${f(p.at40)}% at 40-50, ${f(p.at30)}% at 30, ${f(p.slowPct, 1)}% slower`);
   }
-  lines.push(`frame cost: ${f(d.costMs, 1)} ms (sim + draw, JS), cap ${d.cap || '-'}` + (d.hz > 0 ? `, display ${f(d.hz)} Hz` : ''));
+  lines.push(`frame cost: ${f(d.costMs, 1)} ms (sim + draw, JS), cap in play ${d.cap || 'off'}` + (d.hz > 0 ? `, display ${f(d.hz, 1)} Hz` : ''));
   lines.push(`draw calls ${d.drawCalls}, triangles ${f(d.triangles / 1000)}k, shaders ${d.programs - d.linkFailures}/${d.programs} ok, heap ${d.heapMb ? f(d.heapMb) + ' MB' : '-'}`);
   lines.push(`audio ${d.audio}, storage ${d.storage}, world bake ${d.bake}, input ${d.device}`);
   lines.push('ua: ' + String(d.ua || '').slice(0, 110));

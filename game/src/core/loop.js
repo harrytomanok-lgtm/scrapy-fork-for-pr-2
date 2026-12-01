@@ -120,7 +120,7 @@ export function createLoop(ctx, opts = {}) {
     const cap = loop.capFps();
     loop.stats.cap = cap;
     const elapsed = paceFrame(pacer, dt, cap);
-    loop.stats.hz = pacer.vsync > 0 ? 1 / pacer.vsync : 0;
+    loop.stats.hz = pacer.mean > 0 ? 1 / pacer.mean : 0;
     if (elapsed < 0) return;
     if (elapsed > 0) loop.stats.fps += (1 / elapsed - loop.stats.fps) * STATS_SMOOTH;
     const t0 = clock();

@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPacer, paceFrame, resetPacer, PLAY_FPS_CAP, PAUSED_FPS_CAP } from '../../src/core/pacing.js';
+import { createPacer, paceFrame, resetPacer, snapCount, PLAY_FPS_CAP, PAUSED_FPS_CAP } from '../../src/core/pacing.js';
 import { createRng } from '../../src/core/rng.js';
 
 /**
@@ -108,4 +108,47 @@ test('a long frame does not cause a burst; reset clears the debt', () => {
   resetPacer(p);
   assert.equal(p.acc, 0);
   assert.equal(p.elapsed, 0);
+  assert.equal(p.ticks, 0);
+});
+
+test('real screens off their nominal rate: frames stay perfectly even (found on a real phone)', () => {
+  // A strict average of exactly 60 cannot be met on a 120.8 Hz or a 60.3 Hz screen without an odd frame: the first
+  // pacer held one frame for three refreshes about every 60 frames at 121 Hz and skipped a refresh about every 200
+  // frames at 60.3 Hz. Now every k-th refresh is presented.
+  for (const [hz, k] of [[121, 2], [120.3, 2], [119.9, 2], [60.3, 1], [60.1, 1], [59.9, 1], [59.5, 1]]) {
+    const r = run(() => 1 / hz, PLAY_FPS_CAP, 120);
+    assert.deepEqual(Object.keys(counts(r.gaps)), [String(k)], hz + ' Hz: ' + JSON.stringify(counts(r.gaps)));
+    assert.ok(Math.abs(r.fps - hz / k) < 0.1, hz + ' Hz presents ' + r.fps);
+  }
+  // the paused cap too: 30 a second, every 4th refresh at 121 Hz
+  const q = run(() => 1 / 121, PAUSED_FPS_CAP, 30);
+  assert.deepEqual(Object.keys(counts(q.gaps)), ['4'], JSON.stringify(counts(q.gaps)));
+});
+
+test('jittery 120 Hz: every second refresh, a dropped frame presents at once', () => {
+  const rng = createRng({ seed: 7 });
+  let prev = 0;
+  const jitter = () => (rng.sim.next() - 0.5) * 0.002;
+  const r = run((i) => {
+    const next = (i + 1) / 120.6 + jitter();
+    const dt = next - prev;
+    prev = next;
+    return dt;
+  }, PLAY_FPS_CAP, 60);
+  assert.deepEqual(Object.keys(counts(r.gaps)), ['2'], JSON.stringify(counts(r.gaps)));
+  // a callback that spans three refreshes (the browser dropped one) is presented, then back to every second one
+  const p = createPacer();
+  for (let i = 0; i < 60; i++) paceFrame(p, 1 / 120, PLAY_FPS_CAP);
+  assert.equal(snapCount(p, PLAY_FPS_CAP), 2);
+  paceFrame(p, 1 / 120, PLAY_FPS_CAP);
+  assert.ok(paceFrame(p, 3 / 120, PLAY_FPS_CAP) > 0, 'the late callback presents');
+  const shown = [];
+  for (let i = 0; i < 6; i++) shown.push(paceFrame(p, 1 / 120, PLAY_FPS_CAP) >= 0 ? 1 : 0);
+  assert.deepEqual(shown, [0, 1, 0, 1, 0, 1]);
+  // 90 and 144 Hz are not whole multiples of 60: the accumulator keeps their average
+  for (const hz of [90, 144]) {
+    const a = createPacer();
+    for (let i = 0; i < 60; i++) paceFrame(a, 1 / hz, PLAY_FPS_CAP);
+    assert.equal(snapCount(a, PLAY_FPS_CAP), 0, hz + ' Hz');
+  }
 });

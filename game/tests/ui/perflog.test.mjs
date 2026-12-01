@@ -36,7 +36,7 @@ test('device report: says so when there is not enough play, and prints the numbe
   const q = { ...d, canvasW: 824, canvasH: 1830, scale: 2, ratio: 2, ratioTop: 2, ratioState: 'settled', ratioSteps: 4, ratioProbes: 1, ratioSaved: 2, shadows: 'on', hz: 119.6 };
   const sharp = formatDeviceReport({ frames: 3600, seconds: 61.2, avgFps: 58.8, lowFps: 41.3, worstMs: 48, slowPct: 1.25 }, q);
   assert.match(sharp, /sharpness: ratio 2\.00 of 2\.00, settled, 4 steps, 1 re-probes, remembered 2\.00; shadows on/);
-  assert.match(sharp, /cap 60, display 120 Hz/);
+  assert.match(sharp, /cap in play 60, display 119\.6 Hz/);
   // the rates measured per ratio, and how the frames were paced
   const r = formatDeviceReport({ frames: 3600, seconds: 61.2, avgFps: 50, lowFps: 24, worstMs: 100, slowPct: 1.4, at60: 52.3, at40: 44.1, at30: 2.2 }, { ...q, ratioRates: '1.75:60 2:50' });
   assert.match(r, /measured \(ratio:fps\): 1\.75:60 2:50/);

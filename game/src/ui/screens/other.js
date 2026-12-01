@@ -13,6 +13,7 @@ import { shell, tabRow, chips, switchRow, sliderRow, itemRing, itemNameKey, spea
 import { setLang } from './boot.js';
 import { formatInt, typedChars } from '../logic/format.js';
 import { formatDeviceReport } from '../logic/perfLog.js';
+import { PLAY_FPS_CAP } from '../../core/pacing.js';
 
 const CPS = 45;
 
@@ -714,7 +715,8 @@ function deviceFacts(ctx) {
     d.linkFailures = st.linkFailures || 0;
     d.triangles = st.triangles || 0;
     d.costMs = ctx.loop.stats.costMs;
-    d.cap = ctx.loop.stats.cap;
+    // the cap in play (the report is read from a menu, where the cap is lower)
+    d.cap = ctx.flags && ctx.flags.fpscap === false ? 0 : PLAY_FPS_CAP;
     d.hz = ctx.loop.stats.hz || 0;
   } catch (e) { /* keep defaults */ }
   try {
